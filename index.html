@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝Dnotes - 坐等退休版</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header id="app-header">
+            <h1>Dnotes</h1>
+            <div class="header-actions">
+                <button id="new-note" onclick="createNote()">📝</button>
+                <button id="add-template" onclick="openTemplateDialog()">📑</button>
+                <button id="export-data" onclick="openExportDialog()">📤</button>
+                <button id="import-data" onclick="openImportDialog()">📥</button>
+                <input type="color" id="header-bg-color" onchange="updateHeaderBackground()" style="margin-top: -12px; padding: 1px; cursor: pointer; width: 15px; height: 15px; vertical-align: middle; border: none; border-radius:  10px;" title="背景颜色">
+            </div>
+        </header>
+        
+        <main>
+            <div class="sidebar">
+                <h2>笔记列表</h2>
+                <ul id="notes-list"></ul>
+                
+                <h2>模板</h2>
+                <ul id="templates-list"></ul>
+            </div>
+            
+            <div class="content">
+                <div class="note-editor">
+                    <div class="note-header">
+                        <input type="text" id="note-title" placeholder="标题">
+                        <div class="note-actions">
+                            <button id="save-note">💾</button>
+                            <button id="delete-note">🗑️</button>
+                        </div>
+                    </div>
+                    <!-- 富文本工具栏 -->
+                    <div id="note-rich-toolbar" style="margin-bottom: 0.5rem; padding: 0.5rem; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px;">
+                        <button type="button" onclick="formatNoteText('bold')" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;"><b>B</b></button>
+                        <button type="button" onclick="formatNoteText('italic')" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;"><i>I</i></button>
+                        <button type="button" onclick="formatNoteText('underline')" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;"><u>U</u></button>
+                        <select onchange="formatNoteText('fontSize', this.value); this.value='';" style="margin-right: 5px; padding: 4px; cursor: pointer;">
+                            <option value="">字号</option>
+                            <option value="1">小</option>
+                            <option value="2">正常</option>
+                            <option value="3">大</option>
+                            <option value="4">特大</option>
+                            <option value="5">超大</option>
+                        </select>
+                        <input type="color" onchange="formatNoteText('foreColor', this.value);" style="margin-right: 5px; padding: 2px; cursor: pointer; width: 40px; height: 28px; vertical-align: middle;" title="字体颜色">
+                        <button type="button" onclick="insertNoteLink()" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;">🔗</button>
+                        <button type="button" onclick="insertNoteImage()" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;">🖼️</button>
+                        <button type="button" onclick="insertEmoji()" style="margin-right: 5px; padding: 4px 8px; cursor: pointer;">😊</button>
+                    </div>
+                    <div id="note-content-rich" contenteditable="true" placeholder="笔记内容" style="width: 100%; height: calc(100vh - 220px); padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; overflow-y: auto; background-color: white;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 模板添加对话框 -->
+    <div id="template-dialog" class="dialog">
+        <div class="dialog-content" style="width: 600px; max-width: 90%;">
+            <h3>添加模板</h3>
+            <select id="template-parent" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="">无父模板（根目录）</option>
+            </select>
+            <input type="text" id="template-name" placeholder="模板名称" style="margin-bottom: 0.5rem;">
+            <textarea id="template-content-text" placeholder="模板内容" style="width: 100%; height: 200px; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; resize: vertical; box-sizing: border-box;"></textarea>
+            <div class="dialog-actions">
+                <button id="save-template" onclick="saveTemplate()">保存</button>
+                <button id="cancel-template" onclick="closeTemplateDialog()">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导出对话框 -->
+    <div id="export-dialog" class="dialog">
+        <div class="dialog-content">
+            <h3>导出数据</h3>
+            <p style="margin-bottom: 1rem; color: #666;">请输入导出文件名（默认为当前日期）</p>
+            <input type="text" id="export-filename" placeholder="dnotes-backup-2026-03-28.json" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="export-include-date" checked style="margin-right: 8px;">
+                    <span>在文件名中包含日期</span>
+                </label>
+            </div>
+            <div class="dialog-actions">
+                <button id="confirm-export" onclick="exportData()">导出</button>
+                <button id="cancel-export" onclick="closeExportDialog()">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导入对话框 -->
+    <div id="import-dialog" class="dialog">
+        <div class="dialog-content">
+            <h3>导入数据</h3>
+            <p style="margin-bottom: 1rem; color: #666;">请选择要导入的JSON文件（包含笔记和模板数据）</p>
+            <input type="file" id="import-file" accept=".json" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #ddd; border-radius: 4px;">
+            <div class="dialog-actions">
+                <button id="confirm-import" onclick="importData()">导入</button>
+                <button id="cancel-import" onclick="closeImportDialog()">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
